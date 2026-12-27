@@ -1,0 +1,144 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | StudySpace{% endblock %}
+{% block page_name %}Timetable{% endblock %}
+
+{% block content %}
+
+<section class="page-container">
+
+    <div class="page-heading">
+        <div>
+            <p class="welcome-label">ORGANISE YOUR CLASSES</p>
+            <h1>{{ page_title }}</h1>
+            <p>Add your lecture details to your weekly timetable.</p>
+        </div>
+    </div>
+
+    <div class="form-container">
+
+        <form method="POST">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="title">Class or Lecture Title *</label>
+
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    placeholder="e.g. Introduction to Programming"
+                    value="{{ entry.title if entry else '' }}"
+                    required
+                    maxlength="150"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="course_id">Select Course *</label>
+
+                <select id="course_id" name="course_id" required>
+
+                    <option value="">Choose a course</option>
+
+                    {% for course in courses %}
+
+                        <option
+                            value="{{ course.id }}"
+                            {% if entry and entry.course_id == course.id %}selected{% endif %}
+                        >
+                            {{ course.course_code }} - {{ course.course_title }}
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="day_of_week">Day of the Week *</label>
+
+                <select id="day_of_week" name="day_of_week" required>
+
+                    <option value="">Choose a day</option>
+
+                    {% for day in days %}
+
+                        <option
+                            value="{{ day }}"
+                            {% if entry and entry.day_of_week == day %}selected{% endif %}
+                        >
+                            {{ day }}
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+            </div>
+
+            <div class="form-row">
+
+                <div class="form-group">
+                    <label for="start_time">Starting Time *</label>
+
+                    <input
+                        type="time"
+                        id="start_time"
+                        name="start_time"
+                        value="{{ entry.start_time.strftime('%H:%M') if entry else '' }}"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="end_time">Ending Time *</label>
+
+                    <input
+                        type="time"
+                        id="end_time"
+                        name="end_time"
+                        value="{{ entry.end_time.strftime('%H:%M') if entry else '' }}"
+                        required
+                    >
+                </div>
+
+            </div>
+
+            <div class="form-group">
+                <label for="venue">Lecture Venue</label>
+
+                <input
+                    type="text"
+                    id="venue"
+                    name="venue"
+                    placeholder="e.g. LT 2, Science Building"
+                    value="{{ entry.venue if entry and entry.venue else '' }}"
+                    maxlength="150"
+                >
+            </div>
+
+            <div class="form-actions">
+
+                <button type="submit" class="primary-button">
+                    {{ 'Save Changes' if entry else 'Add to Timetable' }}
+                </button>
+
+                <a href="{{ url_for('timetable.timetable_view') }}"
+                   class="secondary-button">
+                    Cancel
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</section>
+
+{% endblock %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/timetable.css') }}">

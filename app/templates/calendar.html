@@ -1,0 +1,478 @@
+
+{% extends "base.html" %}
+
+{% block title %}Calendar | StudySpace{% endblock %}
+{% block page_name %}Calendar{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/calendar.css') }}">
+
+<section class="page-container calendar-page">
+
+    <div class="page-heading">
+        <div>
+            <p class="welcome-label">PLAN YOUR ACADEMIC LIFE</p>
+            <h1>Calendar</h1>
+            <p>Keep track of your assignments, deadlines and study sessions.</p>
+        </div>
+    </div>
+
+    <div class="calendar-toolbar">
+
+        <div class="calendar-month-navigation">
+
+            <a href="{{ url_for('calendar.calendar_view', month=previous_month) }}"
+               class="calendar-nav-button"
+               aria-label="Previous month">
+                &#8592;
+            </a>
+
+            <div class="calendar-month-title">
+                <h2>{{ month_name }} {{ year }}</h2>
+            </div>
+
+            <a href="{{ url_for('calendar.calendar_view', month=next_month) }}"
+               class="calendar-nav-button"
+               aria-label="Next month">
+                &#8594;
+            </a>
+
+        </div>
+
+        <a href="{{ url_for('calendar.calendar_view') }}"
+           class="secondary-button">
+            Today
+        </a>
+
+    </div>
+
+    <div class="calendar-legend">
+        <span>
+            <span class="calendar-legend-dot assignment-dot"></span>
+            Assignments
+        </span>
+
+        <span>
+            <span class="calendar-legend-dot session-dot"></span>
+            Study Sessions
+        </span>
+
+        <span>
+            <span class="calendar-legend-dot today-dot"></span>
+            Today
+        </span>
+    </div>
+
+    <div class="calendar-container">
+
+        <div class="calendar-weekdays">
+            <div>Mon</div>
+            <div>Tue</div>
+            <div>Wed</div>
+            <div>Thu</div>
+            <div>Fri</div>
+            <div>Sat</div>
+            <div>Sun</div>
+        </div>
+
+        <div class="calendar-grid">
+
+            {% for week in calendar_data %}
+
+                {% for day in week %}
+
+                    <div
+                        class="calendar-day
+                        {% if day.month != selected_date.month %}other-month{% endif %}
+                        {% if day == today %}today{% endif %}"
+                        data-date="{{ day.isoformat() }}"
+                        tabindex="0"
+                        role="button"
+                        aria-label="Select {{ day.strftime('%d %B %Y') }}"
+                    >
+
+                        <div class="calendar-day-number">
+                            {{ day.day }}
+
+                            {% if day == today %}
+                                <span class="today-label">Today</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="calendar-day-events">
+
+                            {% for assignment in assignments %}
+
+                                {% if assignment.due_date.date() == day %}
+
+                                    <div class="calendar-event assignment-event"
+                                         data-event-date="{{ day.isoformat() }}"
+                                         data-event-title="{{ assignment.title }}"
+                                         data-event-time="{{ assignment.due_date.strftime('%I:%M %p') }}"
+                                         data-event-type="Assignment"
+                                         data-event-course="{{ assignment.course.course_code }}">
+
+                                        <span class="event-time">
+                                            {{ assignment.due_date.strftime("%I:%M %p") }}
+                                        </span>
+
+                                        <span class="event-title">
+                                            {{ assignment.title }}
+                                        </span>
+
+                                    </div>
+
+                                {% endif %}
+
+                            {% endfor %}
+
+                            {% for session in study_sessions %}
+
+                                {% if session.start_at.date() == day %}
+
+                                    <div class="calendar-event session-event"
+                                         data-event-date="{{ day.isoformat() }}"
+                                         data-event-title="{{ session.title }}"
+                                         data-event-time="{{ session.start_at.strftime('%I:%M %p') }}"
+                                         data-event-type="Study Session"
+                                         data-event-course="{{ session.course.course_code }}">
+
+                                        <span class="event-time">
+                                            {{ session.start_at.strftime("%I:%M %p") }}
+                                        </span>
+
+                                        <span class="event-title">
+                                            {{ session.title }}
+                                        </span>
+
+                                    </div>
+
+                                {% endif %}
+
+                            {% endfor %}
+
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+    <section class="calendar-selected-day">
+
+        <div class="selected-day-heading">
+            <div>
+                <p class="welcome-label">YOUR DAILY SCHEDULE</p>
+                <h2 id="selected-day-title">Select a date</h2>
+            </div>
+
+            <span id="selected-day-count">0 activities</span>
+        </div>
+
+        <div id="selected-day-events" class="selected-day-events">
+            <p class="empty-detail">Choose a date on the calendar to see its activities.</p>
+        </div>
+
+    </section>
+
+    <section class="calendar-upcoming-section">
+
+        <div class="page-heading">
+            <div>
+                <h2>This Month's Activities</h2>
+                <p>Your assignments and study sessions for {{ month_name }}.</p>
+            </div>
+        </div>
+
+        <div class="calendar-activity-grid">
+
+            <div class="calendar-activity-card">
+
+                <h3>Assignments</h3>
+
+                {% if assignments %}
+
+                    {% for assignment in assignments %}
+
+                        <div class="calendar-activity-item">
+
+                            <div>
+                                <strong>{{ assignment.title }}</strong>
+                                <p>{{ assignment.course.course_code }}</p>
+
+                                <small>
+                                    Due {{ assignment.due_date.strftime("%d %B, %I:%M %p") }}
+                                </small>
+                            </div>
+
+                            {% if assignment.status == "Completed" %}
+                                <span class="topic-status">Completed</span>
+                            {% elif assignment.due_date.date() < today %}
+                                <span class="assignment-status overdue">Overdue</span>
+                            {% else %}
+                                <span class="assignment-status pending">
+                                    {{ assignment.status }}
+                                </span>
+                            {% endif %}
+
+                        </div>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <p class="empty-detail">No assignments scheduled this month.</p>
+
+                {% endif %}
+
+            </div>
+
+            <div class="calendar-activity-card">
+
+                <h3>Study Sessions</h3>
+
+                {% if study_sessions %}
+
+                    {% for session in study_sessions %}
+
+                        <div class="calendar-activity-item">
+
+                            <div>
+                                <strong>{{ session.title }}</strong>
+                                <p>{{ session.course.course_code }}</p>
+
+                                <small>
+                                    {{ session.start_at.strftime("%d %B, %I:%M %p") }}
+                                </small>
+                            </div>
+
+                            {% if session.status == "Completed" %}
+                                <span class="topic-status">Completed</span>
+                            {% elif session.status == "Missed" %}
+                                <span class="assignment-status overdue">Missed</span>
+                            {% else %}
+                                <span class="assignment-status pending">
+                                    {{ session.status }}
+                                </span>
+                            {% endif %}
+
+                        </div>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <p class="empty-detail">No study sessions scheduled this month.</p>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </section>
+
+</section>
+
+<style>
+.calendar-day {
+    cursor: pointer;
+    outline: none;
+}
+
+.calendar-day:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--purple);
+}
+
+.calendar-day.selected-day {
+    background: #f0ebff;
+    box-shadow: inset 0 0 0 2px var(--purple);
+}
+
+.calendar-selected-day {
+    margin-top: 24px;
+    padding: 22px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+}
+
+.selected-day-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.selected-day-heading h2 {
+    font-size: 19px;
+    margin-top: 5px;
+}
+
+#selected-day-count {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.selected-day-events {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.selected-event {
+    padding: 13px 15px;
+    border-radius: 9px;
+    background: #f8f6fd;
+    border-left: 4px solid var(--purple);
+}
+
+.selected-event.assignment {
+    background: #fff8ef;
+    border-left-color: #e5a04c;
+}
+
+.selected-event strong {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 5px;
+}
+
+.selected-event p {
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.selected-event small {
+    display: block;
+    margin-top: 5px;
+    color: var(--text-muted);
+}
+
+@media (max-width: 600px) {
+    .calendar-selected-day {
+        padding: 16px;
+    }
+
+    .selected-day-heading h2 {
+        font-size: 16px;
+    }
+}
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const calendarDays = document.querySelectorAll(".calendar-day");
+    const eventElements = document.querySelectorAll("[data-event-date]");
+
+    const selectedTitle = document.getElementById("selected-day-title");
+    const selectedCount = document.getElementById("selected-day-count");
+    const selectedEvents = document.getElementById("selected-day-events");
+
+    function selectDay(dayElement) {
+
+        const selectedDate = dayElement.dataset.date;
+
+        calendarDays.forEach(function (day) {
+            day.classList.remove("selected-day");
+        });
+
+        dayElement.classList.add("selected-day");
+
+        const dateObject = new Date(selectedDate + "T12:00:00");
+
+        selectedTitle.textContent = dateObject.toLocaleDateString(
+            "en-GB",
+            {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric"
+            }
+        );
+
+        const matchingEvents = Array.from(eventElements).filter(function (event) {
+            return event.dataset.eventDate === selectedDate;
+        });
+
+        selectedCount.textContent =
+            matchingEvents.length +
+            (matchingEvents.length === 1 ? " activity" : " activities");
+
+        selectedEvents.innerHTML = "";
+
+        if (matchingEvents.length === 0) {
+            const emptyMessage = document.createElement("p");
+            emptyMessage.className = "empty-detail";
+            emptyMessage.textContent = "Nothing scheduled for this day.";
+            selectedEvents.appendChild(emptyMessage);
+            return;
+        }
+
+        matchingEvents.forEach(function (event) {
+
+            const card = document.createElement("div");
+
+            card.className =
+                "selected-event " +
+                (event.dataset.eventType === "Assignment" ? "assignment" : "");
+
+            const title = document.createElement("strong");
+            title.textContent = event.dataset.eventTitle;
+
+            const details = document.createElement("p");
+            details.textContent =
+                event.dataset.eventType + " · " + event.dataset.eventCourse;
+
+            const time = document.createElement("small");
+            time.textContent = event.dataset.eventTime;
+
+            card.appendChild(title);
+            card.appendChild(details);
+            card.appendChild(time);
+
+            selectedEvents.appendChild(card);
+        });
+    }
+
+    calendarDays.forEach(function (day) {
+
+        day.addEventListener("click", function () {
+            selectDay(day);
+        });
+
+        day.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                selectDay(day);
+            }
+        });
+
+    });
+
+    const todayElement = Array.from(calendarDays).find(function (day) {
+        return day.dataset.date === "{{ today.isoformat() }}";
+    });
+
+    const firstCurrentMonthDay = Array.from(calendarDays).find(function (day) {
+        return !day.classList.contains("other-month");
+    });
+
+    if (todayElement) {
+        selectDay(todayElement);
+    } else if (firstCurrentMonthDay) {
+        selectDay(firstCurrentMonthDay);
+    }
+
+});
+</script>
+
+{% endblock %}

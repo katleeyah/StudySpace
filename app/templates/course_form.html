@@ -1,0 +1,312 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if course %}Edit Course{% else %}Add Course{% endif %} | StudySpace
+{% endblock %}
+
+{% block page_name %}
+    {% if course %}Edit Course{% else %}Add Course{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<section class="page-container">
+
+    <div class="page-heading">
+        <div>
+            <p class="welcome-label">ACADEMIC ORGANISATION</p>
+
+            <h1>
+                {% if course %}Edit Course{% else %}Add a New Course{% endif %}
+            </h1>
+
+            <p>Organise your course details, lecturers and topics.</p>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="course-form-card">
+
+        <form method="POST">
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <h2>Course Information</h2>
+
+            <div class="form-group">
+                <label for="course_code">Course Code *</label>
+                <input
+                    type="text"
+                    id="course_code"
+                    name="course_code"
+                    placeholder="Example: CSC 201"
+                    value="{{ course.course_code if course else '' }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="course_title">Course Title *</label>
+                <input
+                    type="text"
+                    id="course_title"
+                    name="course_title"
+                    placeholder="Example: Data Structures"
+                    value="{{ course.course_title if course else '' }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="credit_units">Credit Units *</label>
+                <input
+                    type="number"
+                    id="credit_units"
+                    name="credit_units"
+                    min="1"
+                    max="10"
+                    placeholder="Example: 3"
+                    value="{{ course.credit_units if course else '' }}"
+                    required
+                >
+            </div>
+
+            <hr>
+
+            <div class="dynamic-section">
+
+                <div class="dynamic-section-heading">
+                    <div>
+                        <h2>Course Lecturers</h2>
+                        <p>Add all lecturers teaching this course.</p>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="secondary-button"
+                        id="addLecturer"
+                    >
+                        + Add Lecturer
+                    </button>
+                </div>
+
+                <div id="lecturerContainer">
+
+                    {% if course and course.lecturers %}
+
+                        {% for lecturer in course.lecturers %}
+
+                            <div class="dynamic-input-row">
+                                <input
+                                    type="text"
+                                    name="lecturer_names"
+                                    placeholder="Enter lecturer's name"
+                                    value="{{ lecturer.lecturer_name }}"
+                                >
+
+                                <button
+                                    type="button"
+                                    class="remove-button"
+                                >
+                                    Remove
+                                </button>
+                            </div>
+
+                        {% endfor %}
+
+                    {% else %}
+
+                        <div class="dynamic-input-row">
+                            <input
+                                type="text"
+                                name="lecturer_names"
+                                placeholder="Enter lecturer's name"
+                            >
+
+                            <button
+                                type="button"
+                                class="remove-button"
+                            >
+                                Remove
+                            </button>
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            <hr>
+
+            <div class="dynamic-section">
+
+                <div class="dynamic-section-heading">
+                    <div>
+                        <h2>Course Topics</h2>
+                        <p>Break your course into individual study topics.</p>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="secondary-button"
+                        id="addTopic"
+                    >
+                        + Add Topic
+                    </button>
+                </div>
+
+                <div id="topicContainer">
+
+                    {% if course and course.topics %}
+
+                        {% for topic in course.topics %}
+
+                            <div class="dynamic-input-row">
+                                <input
+                                    type="text"
+                                    name="topic_titles"
+                                    placeholder="Enter topic title"
+                                    value="{{ topic.topic_title }}"
+                                >
+
+                                <button
+                                    type="button"
+                                    class="remove-button"
+                                >
+                                    Remove
+                                </button>
+                            </div>
+
+                        {% endfor %}
+
+                    {% else %}
+
+                        <div class="dynamic-input-row">
+                            <input
+                                type="text"
+                                name="topic_titles"
+                                placeholder="Enter topic title"
+                            >
+
+                            <button
+                                type="button"
+                                class="remove-button"
+                            >
+                                Remove
+                            </button>
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            <div class="form-actions">
+
+                <a
+                    href="{{ url_for('courses.course_list') }}"
+                    class="secondary-button"
+                >
+                    Cancel
+                </a>
+
+                <button type="submit" class="primary-button">
+                    {% if course %}Save Changes{% else %}Add Course{% endif %}
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const lecturerContainer = document.getElementById("lecturerContainer");
+    const topicContainer = document.getElementById("topicContainer");
+
+    const addLecturerButton = document.getElementById("addLecturer");
+    const addTopicButton = document.getElementById("addTopic");
+
+    function addInput(container, inputName, placeholder) {
+
+        const row = document.createElement("div");
+        row.className = "dynamic-input-row";
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.name = inputName;
+        input.placeholder = placeholder;
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "remove-button";
+        removeButton.textContent = "Remove";
+
+        row.appendChild(input);
+        row.appendChild(removeButton);
+
+        container.appendChild(row);
+
+    }
+
+    addLecturerButton.addEventListener("click", function () {
+
+        addInput(
+            lecturerContainer,
+            "lecturer_names",
+            "Enter lecturer's name"
+        );
+
+    });
+
+    addTopicButton.addEventListener("click", function () {
+
+        addInput(
+            topicContainer,
+            "topic_titles",
+            "Enter topic title"
+        );
+
+    });
+
+    document.addEventListener("click", function (event) {
+
+        if (event.target.classList.contains("remove-button")) {
+
+            const row = event.target.closest(".dynamic-input-row");
+            const container = row.parentElement;
+
+            if (container.children.length > 1) {
+                row.remove();
+            } else {
+                row.querySelector("input").value = "";
+            }
+
+        }
+
+    });
+
+});
+</script>
+
+{% endblock %}

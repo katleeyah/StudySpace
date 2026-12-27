@@ -1,0 +1,165 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/timetable.css') }}">
+
+<div class="timetable-page">
+
+    <div class="timetable-heading">
+        <div>
+            <h1>My Timetable</h1>
+            <p>Keep track of your weekly classes and schedule.</p>
+        </div>
+
+        <a href="{{ url_for('timetable.add_timetable_entry') }}" class="btn btn-primary">
+            + Add Class
+        </a>
+    </div>
+
+    <div class="timetable-summary">
+        <div class="summary-card">
+            <h3>Total Classes</h3>
+            <p>
+                {% set total_classes = namespace(value=0) %}
+                {% for day in days %}
+                    {% set total_classes.value = total_classes.value + weekly_timetable[day]|length %}
+                {% endfor %}
+                {{ total_classes.value }}
+            </p>
+        </div>
+
+        <div class="summary-card">
+            <h3>Scheduled Days</h3>
+            <p>
+                {% set active_days = namespace(value=0) %}
+                {% for day in days %}
+                    {% if weekly_timetable[day]|length > 0 %}
+                        {% set active_days.value = active_days.value + 1 %}
+                    {% endif %}
+                {% endfor %}
+                {{ active_days.value }}
+            </p>
+        </div>
+    </div>
+
+    <div class="timetable-grid-wrapper">
+
+        <div class="timetable-grid">
+
+            <div class="timetable-grid-header">
+                <div class="time-header">Time</div>
+
+                {% for day in days %}
+                    <div class="day-header">{{ day }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="timetable-grid-body">
+
+                <div class="time-column">
+                    {% for hour in range(7, 19) %}
+                        <div class="time-slot">
+                            {{ "%02d:00"|format(hour) }}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                {% for day in days %}
+
+                    <div class="day-column">
+
+                        {% for entry in weekly_timetable[day] %}
+
+                            {% set start_minutes = entry.start_time.hour * 60 + entry.start_time.minute %}
+                            {% set end_minutes = entry.end_time.hour * 60 + entry.end_time.minute %}
+
+                            {% set top_position = ((start_minutes - 420) / 720 * 100) %}
+                            {% set block_height = ((end_minutes - start_minutes) / 720 * 100) %}
+
+                            {% if start_minutes >= 420 and end_minutes <= 1140 %}
+
+                                <div
+                                    class="timetable-class-block {% if entry.has_clash %}has-clash{% endif %}"
+                                    style="
+                                        top: {{ top_position }}%;
+                                        height: {{ block_height }}%;
+                                        left: calc({{ entry.grid_left }}% + 3px);
+                                        width: calc({{ entry.grid_width }}% - 6px);
+                                    "
+                                >
+
+                                    <div class="class-block-content">
+
+                                        <strong>{{ entry.title }}</strong>
+
+                                        <span>
+                                            {{ entry.course.course_code }}
+                                        </span>
+
+                                        <small>
+                                            {{ entry.start_time.strftime('%I:%M %p') }}
+                                            -
+                                            {{ entry.end_time.strftime('%I:%M %p') }}
+                                        </small>
+
+                                        {% if entry.venue %}
+                                            <small>{{ entry.venue }}</small>
+                                        {% endif %}
+
+                                        {% if entry.has_clash %}
+                                            <span class="class-clash-warning">
+                                                ⚠ Clash
+                                            </span>
+                                        {% endif %}
+
+                                        <div class="class-block-actions">
+
+                                            <a href="{{ url_for('timetable.edit_timetable_entry', entry_id=entry.id) }}">
+                                                Edit
+                                            </a>
+
+                                            <form
+                                                method="POST"
+                                                action="{{ url_for('timetable.delete_timetable_entry', entry_id=entry.id) }}"
+                                                onsubmit="return confirm('Are you sure you want to remove this class?');"
+                                            >
+                                                <input
+                                                    type="hidden"
+                                                    name="csrf_token"
+                                                    value="{{ csrf_token() }}"
+                                                >
+
+                                                <button type="submit">
+                                                    Delete
+                                                </button>
+                                            </form>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            {% endif %}
+
+                        {% endfor %}
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="timetable-legend">
+        <span>⚠ Clash indicates classes scheduled at overlapping times.</span>
+    </div>
+
+</div>
+
+{% endblock %}

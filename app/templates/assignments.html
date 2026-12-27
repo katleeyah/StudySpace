@@ -1,0 +1,278 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Assignments | StudySpace{% endblock %}
+
+{% block page_name %}My Assignments{% endblock %}
+
+{% block content %}
+
+<section class="page-container">
+
+    <div class="page-heading">
+        <div>
+            <p class="welcome-label">ACADEMIC ORGANISATION</p>
+            <h1>My Assignments</h1>
+            <p>Keep track of your coursework, priorities and deadlines.</p>
+        </div>
+
+        <a href="{{ url_for('assignments.add_assignment') }}" class="primary-button">
+            + Add Assignment
+        </a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Active assignment summary -->
+    <div class="course-summary">
+
+        <div class="summary-card">
+            <span>Total Active Assignments</span>
+            <h2>{{ assignments|length }}</h2>
+        </div>
+
+        <div class="summary-card">
+            <span>Pending</span>
+            <h2>
+                {{ assignments|selectattr("status", "equalto", "Pending")|list|length }}
+            </h2>
+        </div>
+
+        <div class="summary-card">
+            <span>In Progress</span>
+            <h2>
+                {{ assignments|selectattr("status", "equalto", "In Progress")|list|length }}
+            </h2>
+        </div>
+
+        <div class="summary-card">
+            <span>Completed</span>
+            <h2>{{ completed_assignments|length }}</h2>
+        </div>
+
+    </div>
+
+    <!-- Active assignments -->
+    <div class="courses-section">
+
+        <div class="page-heading">
+            <div>
+                <h2>Active Assignments</h2>
+                <p>Assignments that still need your attention.</p>
+            </div>
+        </div>
+
+        {% if assignments %}
+
+            <div class="courses-grid">
+
+                {% for assignment in assignments %}
+
+                    <article class="course-card assignment-card">
+
+                        <div class="course-card-header">
+
+                            <span class="course-code">
+                                {{ assignment.course.course_code }}
+                            </span>
+
+                            <span class="credit-badge priority-{{ assignment.priority|lower }}">
+                                {{ assignment.priority }} Priority
+                            </span>
+
+                        </div>
+
+                        <h3>{{ assignment.title }}</h3>
+
+                        <p class="assignment-course">
+                            {{ assignment.course.course_title }}
+                        </p>
+
+                        {% if assignment.description %}
+                            <p class="assignment-description">
+                                {{ assignment.description }}
+                            </p>
+                        {% else %}
+                            <p class="empty-detail">
+                                No description provided.
+                            </p>
+                        {% endif %}
+
+                        <div class="assignment-information">
+
+                            <p>
+                                <strong>Due:</strong>
+                                {{ assignment.due_date.strftime("%d %B %Y, %I:%M %p") }}
+                            </p>
+
+                            <p>
+                                <strong>Status:</strong>
+                                <span class="assignment-status {{ 'progress' if assignment.status == 'In Progress' else 'pending' }}">
+                                    {{ assignment.status }}
+                                </span>
+                            </p>
+
+                            {% if assignment.due_date < now %}
+                                <p class="overdue-label">Overdue</p>
+                            {% endif %}
+
+                        </div>
+
+                        <div class="course-actions">
+
+                            <a
+                                href="{{ url_for('assignments.edit_assignment', assignment_id=assignment.id) }}"
+                                class="secondary-button"
+                            >
+                                Edit
+                            </a>
+
+                            <form
+                                method="POST"
+                                action="{{ url_for('assignments.delete_assignment', assignment_id=assignment.id) }}"
+                                onsubmit="return confirm('Are you sure you want to permanently delete this assignment?');"
+                            >
+                                <input
+                                    type="hidden"
+                                    name="csrf_token"
+                                    value="{{ csrf_token() }}"
+                                >
+
+                                <button type="submit" class="delete-button">
+                                    Delete
+                                </button>
+                            </form>
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-state">
+                <h2>No active assignments</h2>
+                <p>
+                    You have no assignments waiting for completion.
+                    Add a new assignment whenever you need to.
+                </p>
+
+                <a
+                    href="{{ url_for('assignments.add_assignment') }}"
+                    class="primary-button"
+                >
+                    Add Assignment
+                </a>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+    <!-- Completed assignments -->
+    <div class="courses-section">
+
+        <div class="page-heading">
+            <div>
+                <h2>Completed Assignments</h2>
+                <p>Your completed work is safely stored here.</p>
+            </div>
+        </div>
+
+        {% if completed_assignments %}
+
+            <div class="courses-grid">
+
+                {% for assignment in completed_assignments %}
+
+                    <article class="course-card assignment-card">
+
+                        <div class="course-card-header">
+
+                            <span class="course-code">
+                                {{ assignment.course.course_code }}
+                            </span>
+
+                            <span class="topic-status">
+                                ✓ Completed
+                            </span>
+
+                        </div>
+
+                        <h3>{{ assignment.title }}</h3>
+
+                        <p class="assignment-course">
+                            {{ assignment.course.course_title }}
+                        </p>
+
+                        {% if assignment.description %}
+                            <p class="assignment-description">
+                                {{ assignment.description }}
+                            </p>
+                        {% endif %}
+
+                        <div class="assignment-information">
+                            <p>
+                                <strong>Original deadline:</strong>
+                                {{ assignment.due_date.strftime("%d %B %Y, %I:%M %p") }}
+                            </p>
+                        </div>
+
+                        <div class="course-actions">
+
+                            <a
+                                href="{{ url_for('assignments.edit_assignment', assignment_id=assignment.id) }}"
+                                class="secondary-button"
+                            >
+                                Edit
+                            </a>
+
+                            <form
+                                method="POST"
+                                action="{{ url_for('assignments.delete_assignment', assignment_id=assignment.id) }}"
+                                onsubmit="return confirm('Are you sure you want to permanently delete this assignment?');"
+                            >
+                                <input
+                                    type="hidden"
+                                    name="csrf_token"
+                                    value="{{ csrf_token() }}"
+                                >
+
+                                <button type="submit" class="delete-button">
+                                    Delete
+                                </button>
+                            </form>
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-state">
+                <h2>No completed assignments yet</h2>
+                <p>Assignments you mark as completed will appear here.</p>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+{% endblock %}

@@ -1,0 +1,141 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if session %}Edit Study Session{% else %}Schedule Study Session{% endif %} | StudySpace
+{% endblock %}
+
+{% block page_name %}
+    {% if session %}Edit Study Session{% else %}Schedule Study Session{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<section class="page-container">
+
+    <div class="page-heading">
+        <div>
+            <p class="welcome-label">TIME MANAGEMENT</p>
+
+            <h1>
+                {% if session %}Edit Study Session{% else %}Schedule a Study Session{% endif %}
+            </h1>
+
+            <p>Choose what you want to study and when you want to study it.</p>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="course-form-card">
+
+        <form method="POST">
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <h2>Study Session Information</h2>
+
+            <div class="form-group">
+                <label for="title">Session Title *</label>
+
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    placeholder="Example: PHY 102 - Electric Fields"
+                    value="{{ session.title if session else '' }}"
+                    maxlength="150"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="course_id">Select Course *</label>
+
+                <select id="course_id" name="course_id" required>
+
+                    <option value="">Choose a course</option>
+
+                    {% for course in courses %}
+
+                        <option
+                            value="{{ course.id }}"
+                            {% if session and session.course_id == course.id %}selected{% endif %}
+                        >
+                            {{ course.course_code }} - {{ course.course_title }}
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="description">Study Notes</label>
+
+                <textarea
+                    id="description"
+                    name="description"
+                    rows="5"
+                    placeholder="What topics or activities will you cover?"
+                >{{ session.description if session else '' }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="start_at">Start Date and Time *</label>
+
+                <input
+                    type="datetime-local"
+                    id="start_at"
+                    name="start_at"
+                    value="{{ session.start_at.strftime('%Y-%m-%dT%H:%M') if session else '' }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="end_at">End Date and Time *</label>
+
+                <input
+                    type="datetime-local"
+                    id="end_at"
+                    name="end_at"
+                    value="{{ session.end_at.strftime('%Y-%m-%dT%H:%M') if session else '' }}"
+                    required
+                >
+            </div>
+
+            <div class="form-actions">
+
+                <a
+                    href="{{ url_for('study_planner.session_list') }}"
+                    class="secondary-button"
+                >
+                    Cancel
+                </a>
+
+                <button type="submit" class="primary-button">
+                    {% if session %}Save Changes{% else %}Schedule Session{% endif %}
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</section>
+
+{% endblock %}

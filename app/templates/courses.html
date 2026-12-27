@@ -1,0 +1,203 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Courses | StudySpace{% endblock %}
+
+{% block page_name %}My Courses{% endblock %}
+
+{% block content %}
+
+<section class="page-container">
+
+    <div class="page-heading">
+        <div>
+            <p class="welcome-label">ACADEMIC ORGANISATION</p>
+            <h1>My Courses</h1>
+            <p>Manage your courses, lecturers and learning topics.</p>
+        </div>
+
+        <a href="{{ url_for('courses.add_course') }}" class="primary-button">
+            + Add Course
+        </a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="course-summary">
+        <div class="summary-card">
+            <span>Total Courses</span>
+            <h2>{{ courses|length }}</h2>
+        </div>
+    </div>
+
+    <div class="courses-section">
+
+        {% if courses %}
+
+            <div class="courses-grid">
+
+                {% for course in courses %}
+
+                    <article class="course-card">
+
+                        <div class="course-card-header">
+                            <span class="course-code">
+                                {{ course.course_code }}
+                            </span>
+
+                            <span class="credit-badge">
+                                {{ course.credit_units }} Credits
+                            </span>
+                        </div>
+
+                        <h3>{{ course.course_title }}</h3>
+
+                        <div class="course-details">
+
+                            <div class="course-detail-section">
+                                <h4>Lecturers</h4>
+
+                                {% if course.lecturers %}
+                                    <ul class="course-list">
+                                        {% for lecturer in course.lecturers %}
+                                            <li>{{ lecturer.lecturer_name }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    <p class="empty-detail">No lecturers added yet.</p>
+                                {% endif %}
+                            </div>
+
+                            <div class="course-detail-section">
+                                <h4>Course Topics</h4>
+
+                                {% if course.topics %}
+
+                                    <ol class="course-list">
+
+                                        {% for topic in course.topics %}
+
+                                            <li class="topic-item">
+
+                                                <div class="topic-information">
+                                                    <span>{{ topic.topic_title }}</span>
+
+                                                    {% if topic.is_completed %}
+                                                        <span class="topic-status">
+                                                            <span
+                                                                style="color: #16a34a; font-weight: 800; font-size: 17px;"
+                                                                aria-label="Completed"
+                                                            >✓</span>
+                                                            Completed
+                                                        </span>
+                                                    {% else %}
+                                                        <span class="topic-status pending">
+                                                            Not completed
+                                                        </span>
+                                                    {% endif %}
+                                                </div>
+
+                                                <form
+                                                    method="POST"
+                                                    action="{{ url_for(
+                                                        'courses.toggle_topic',
+                                                        course_id=course.id,
+                                                        topic_id=topic.id
+                                                    ) }}"
+                                                >
+
+                                                    <input
+                                                        type="hidden"
+                                                        name="csrf_token"
+                                                        value="{{ csrf_token() }}"
+                                                    >
+
+                                                    <button
+                                                        type="submit"
+                                                        class="topic-toggle-button"
+                                                    >
+                                                        {% if topic.is_completed %}
+                                                            Mark as Incomplete
+                                                        {% else %}
+                                                            Mark as Completed
+                                                        {% endif %}
+                                                    </button>
+
+                                                </form>
+
+                                            </li>
+
+                                        {% endfor %}
+
+                                    </ol>
+
+                                {% else %}
+                                    <p class="empty-detail">No topics added yet.</p>
+                                {% endif %}
+                            </div>
+
+                        </div>
+
+                        <div class="course-actions">
+
+                            <a
+                                href="{{ url_for('courses.edit_course', course_id=course.id) }}"
+                                class="secondary-button"
+                            >
+                                Edit Course
+                            </a>
+
+                            <form
+                                method="POST"
+                                action="{{ url_for('courses.delete_course', course_id=course.id) }}"
+                                onsubmit="return confirm('Are you sure you want to delete this course and its topics and lecturers?');"
+                            >
+                                <input
+                                    type="hidden"
+                                    name="csrf_token"
+                                    value="{{ csrf_token() }}"
+                                >
+
+                                <button type="submit" class="delete-button">
+                                    Delete
+                                </button>
+                            </form>
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-state">
+                <h2>No courses yet</h2>
+
+                <p>
+                    You haven't added any courses.
+                    Add your first course to start organising your academic life.
+                </p>
+
+                <a href="{{ url_for('courses.add_course') }}" class="primary-button">
+                    Add Your First Course
+                </a>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+{% endblock %}

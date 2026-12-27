@@ -1,0 +1,366 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Notes | StudySpace{% endblock %}
+{% block page_name %}My Notes{% endblock %}
+
+{% block content %}
+
+<style>
+    .notes-page {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .notes-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        margin-bottom: 25px;
+        flex-wrap: wrap;
+    }
+
+    .notes-heading h1 {
+        margin: 0 0 7px;
+        color: #30274b;
+        font-size: 27px;
+    }
+
+    .notes-heading p {
+        margin: 0;
+        color: #898496;
+        font-size: 14px;
+    }
+
+    .add-note-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 18px;
+        background: #8063d8;
+        color: white;
+        text-decoration: none;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        transition: background 0.2s;
+    }
+
+    .add-note-btn:hover {
+        background: #6c50c0;
+    }
+
+    .notes-toolbar {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 25px;
+        flex-wrap: wrap;
+    }
+
+    .notes-search {
+        flex: 1;
+        min-width: 220px;
+    }
+
+    .notes-search input,
+    .notes-filter select {
+        width: 100%;
+        height: 45px;
+        padding: 0 14px;
+        border: 1px solid #e7e2ef;
+        border-radius: 10px;
+        background: white;
+        color: #494258;
+        outline: none;
+        font-size: 13px;
+    }
+
+    .notes-search input:focus,
+    .notes-filter select:focus {
+        border-color: #9479e4;
+    }
+
+    .notes-filter {
+        width: 210px;
+    }
+
+    .notes-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 18px;
+    }
+
+    .note-card {
+        display: flex;
+        flex-direction: column;
+        min-height: 220px;
+        padding: 21px;
+        background: white;
+        border: 1px solid #eeeaf5;
+        border-radius: 15px;
+        box-shadow: 0 3px 12px rgba(40, 25, 70, 0.035);
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .note-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 22px rgba(40, 25, 70, 0.08);
+    }
+
+    .note-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 15px;
+    }
+
+    .note-course {
+        padding: 6px 9px;
+        background: #f0ebff;
+        color: #7359c2;
+        border-radius: 7px;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .note-course.general {
+        background: #f0f1f5;
+        color: #777487;
+    }
+
+    .note-date {
+        color: #9994a4;
+        font-size: 10px;
+    }
+
+    .note-card h3 {
+        margin: 0 0 10px;
+        color: #30274b;
+        font-size: 17px;
+        overflow-wrap: anywhere;
+    }
+
+    .note-content {
+        flex: 1;
+        margin: 0 0 20px;
+        color: #777386;
+        font-size: 13px;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .note-actions {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding-top: 14px;
+        border-top: 1px solid #f0edf5;
+    }
+
+    .note-action {
+        padding: 7px 12px;
+        border: none;
+        border-radius: 7px;
+        font-size: 11px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .edit-note {
+        background: #f0ebff;
+        color: #7359c2;
+    }
+
+    .delete-note {
+        background: #fff0f1;
+        color: #d45c70;
+    }
+
+    .empty-notes {
+        padding: 65px 20px;
+        text-align: center;
+        background: white;
+        border: 1px dashed #ded6ed;
+        border-radius: 15px;
+    }
+
+    .empty-notes-icon {
+        margin-bottom: 15px;
+        font-size: 38px;
+    }
+
+    .empty-notes h3 {
+        margin: 0 0 8px;
+        color: #30274b;
+        font-size: 18px;
+    }
+
+    .empty-notes p {
+        margin: 0 0 18px;
+        color: #898496;
+        font-size: 13px;
+    }
+
+    @media (max-width: 600px) {
+        .notes-heading {
+            align-items: flex-start;
+        }
+
+        .notes-filter {
+            width: 100%;
+        }
+
+        .notes-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="notes-page">
+
+    <div class="notes-heading">
+        <div>
+            <h1>My Notes</h1>
+            <p>Keep your important study materials organised in one place.</p>
+        </div>
+
+        <a href="{{ url_for('notes.add_note') }}" class="add-note-btn">
+            <span>+</span>
+            Create New Note
+        </a>
+    </div>
+
+    <form method="GET" action="{{ url_for('notes.note_list') }}" class="notes-toolbar">
+
+        <div class="notes-search">
+            <input
+                type="search"
+                name="search"
+                placeholder="Search your notes..."
+                value="{{ search_query }}"
+            >
+        </div>
+
+        <div class="notes-filter">
+            <select name="course" onchange="this.form.submit()">
+                <option value="">All Courses</option>
+
+                {% for course in courses %}
+                    <option
+                        value="{{ course.id }}"
+                        {% if selected_course|string == course.id|string %}selected{% endif %}
+                    >
+                        {{ course.course_code }} - {{ course.course_title }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <button type="submit" class="note-action edit-note">
+            Search
+        </button>
+
+    </form>
+
+    {% if notes %}
+
+        <div class="notes-grid">
+
+            {% for note in notes %}
+
+                <article class="note-card">
+
+                    <div class="note-card-top">
+
+                        {% if note.course %}
+                            <span class="note-course">
+                                {{ note.course.course_code }}
+                            </span>
+                        {% else %}
+                            <span class="note-course general">
+                                General Note
+                            </span>
+                        {% endif %}
+
+                        <span class="note-date">
+                            {{ note.updated_at.strftime('%d %b %Y') }}
+                        </span>
+
+                    </div>
+
+                    <h3>{{ note.title }}</h3>
+
+                    <p class="note-content">{{ note.content }}</p>
+
+                    <div class="note-actions">
+
+                        <a
+                            href="{{ url_for('notes.edit_note', note_id=note.id) }}"
+                            class="note-action edit-note"
+                        >
+                            Edit
+                        </a>
+
+                        <form
+                            method="POST"
+                            action="{{ url_for('notes.delete_note', note_id=note.id) }}"
+                            onsubmit="return confirm('Are you sure you want to delete this note?');"
+                        >
+                            <input
+                                type="hidden"
+                                name="csrf_token"
+                                value="{{ csrf_token() }}"
+                            >
+
+                            <button type="submit" class="note-action delete-note">
+                                Delete
+                            </button>
+                        </form>
+
+                    </div>
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <div class="empty-notes">
+
+            <div class="empty-notes-icon">📝</div>
+
+            <h3>
+                {% if search_query or selected_course %}
+                    No matching notes found
+                {% else %}
+                    Your notes space is empty
+                {% endif %}
+            </h3>
+
+            <p>
+                {% if search_query or selected_course %}
+                    Try changing your search or course filter.
+                {% else %}
+                    Create your first note and keep your study materials organised.
+                {% endif %}
+            </p>
+
+            {% if not search_query and not selected_course %}
+                <a href="{{ url_for('notes.add_note') }}" class="add-note-btn">
+                    Create Your First Note
+                </a>
+            {% endif %}
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

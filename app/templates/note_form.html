@@ -1,0 +1,235 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if note %}Edit Note{% else %}Create Note{% endif %} | StudySpace
+{% endblock %}
+
+{% block page_name %}
+    {% if note %}Edit Note{% else %}Create Note{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<style>
+    .note-form-page {
+        max-width: 850px;
+        margin: 0 auto;
+    }
+
+    .note-form-heading {
+        margin-bottom: 25px;
+    }
+
+    .note-form-heading h1 {
+        margin: 0 0 8px;
+        color: #30274b;
+        font-size: 27px;
+    }
+
+    .note-form-heading p {
+        margin: 0;
+        color: #898496;
+        font-size: 14px;
+    }
+
+    .note-form-card {
+        padding: 30px;
+        background: white;
+        border: 1px solid #eeeaf5;
+        border-radius: 16px;
+        box-shadow: 0 4px 18px rgba(40, 25, 70, 0.04);
+    }
+
+    .form-group {
+        margin-bottom: 22px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 9px;
+        color: #494258;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        width: 100%;
+        padding: 13px 14px;
+        border: 1px solid #e7e2ef;
+        border-radius: 10px;
+        background: #fff;
+        color: #494258;
+        font-family: inherit;
+        font-size: 13px;
+        outline: none;
+        box-sizing: border-box;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+        border-color: #9479e4;
+        box-shadow: 0 0 0 3px rgba(139, 108, 232, 0.10);
+    }
+
+    .form-group textarea {
+        min-height: 280px;
+        resize: vertical;
+        line-height: 1.7;
+    }
+
+    .form-help {
+        display: block;
+        margin-top: 7px;
+        color: #9994a4;
+        font-size: 11px;
+    }
+
+    .note-form-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        padding-top: 20px;
+        border-top: 1px solid #f0edf5;
+    }
+
+    .form-btn {
+        padding: 12px 20px;
+        border: none;
+        border-radius: 9px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .cancel-btn {
+        background: #f1eff5;
+        color: #777386;
+    }
+
+    .save-btn {
+        background: #8063d8;
+        color: white;
+    }
+
+    .save-btn:hover {
+        background: #6c50c0;
+    }
+
+    @media (max-width: 600px) {
+        .note-form-card {
+            padding: 20px;
+        }
+
+        .note-form-actions {
+            flex-direction: column-reverse;
+        }
+
+        .form-btn {
+            text-align: center;
+        }
+    }
+</style>
+
+<div class="note-form-page">
+
+    <div class="note-form-heading">
+        <h1>
+            {% if note %}
+                Edit Your Note
+            {% else %}
+                Create a New Note
+            {% endif %}
+        </h1>
+
+        <p>
+            Write down important information and keep your learning organised.
+        </p>
+    </div>
+
+    <div class="note-form-card">
+
+        <form method="POST">
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <div class="form-group">
+                <label for="title">Note Title</label>
+
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    placeholder="e.g. Introduction to Electric Fields"
+                    value="{{ note.title if note else '' }}"
+                    maxlength="150"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="course_id">Organise by Course</label>
+
+                <select id="course_id" name="course_id">
+                    <option value="">General Note (No Course)</option>
+
+                    {% for course in courses %}
+                        <option
+                            value="{{ course.id }}"
+                            {% if note and note.course_id == course.id %}selected{% endif %}
+                        >
+                            {{ course.course_code }} - {{ course.course_title }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <span class="form-help">
+                    You can leave this blank if the note is not related to a particular course.
+                </span>
+            </div>
+
+            <div class="form-group">
+                <label for="content">Note Content</label>
+
+                <textarea
+                    id="content"
+                    name="content"
+                    placeholder="Start writing your notes here..."
+                    required
+                >{{ note.content if note else '' }}</textarea>
+            </div>
+
+            <div class="note-form-actions">
+
+                <a
+                    href="{{ url_for('notes.note_list') }}"
+                    class="form-btn cancel-btn"
+                >
+                    Cancel
+                </a>
+
+                <button type="submit" class="form-btn save-btn">
+                    {% if note %}
+                        Save Changes
+                    {% else %}
+                        Save Note
+                    {% endif %}
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

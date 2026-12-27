@@ -1,0 +1,303 @@
+
+{% extends "base.html" %}
+
+{% block title %}Study Planner | StudySpace{% endblock %}
+{% block page_name %}Study Planner{% endblock %}
+
+{% block content %}
+
+<section class="page-container">
+
+    <div class="page-heading">
+        <div>
+            <p class="welcome-label">TIME MANAGEMENT</p>
+            <h1>Study Planner</h1>
+            <p>Plan your study sessions and stay consistent with your learning.</p>
+        </div>
+
+        <a href="{{ url_for('study_planner.add_session') }}" class="primary-button">
+            + Schedule Session
+        </a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="reminder-settings">
+        <div>
+            <h3>Study reminders</h3>
+            <p>Get a notification and sound 10 minutes before your sessions.</p>
+        </div>
+
+        <button type="button" id="enable-reminders" class="secondary-button">
+            Enable Reminders
+        </button>
+
+        <p id="reminder-status" aria-live="polite"></p>
+    </div>
+
+    <div class="course-summary">
+
+        <div class="summary-card">
+            <span>Total Sessions</span>
+            <h2>{{ sessions|length }}</h2>
+        </div>
+
+        <div class="summary-card">
+            <span>Completed Sessions</span>
+            <h2>{{ sessions|selectattr("is_completed", "equalto", true)|list|length }}</h2>
+        </div>
+
+        <div class="summary-card">
+            <span>Remaining Sessions</span>
+            <h2>{{ sessions|selectattr("status", "equalto", "Scheduled")|list|length }}</h2>
+        </div>
+
+    </div>
+
+    <div class="courses-section">
+
+        <div class="page-heading">
+            <div>
+                <h2>Your Study Sessions</h2>
+                <p>Start your sessions when you're ready and track your study time.</p>
+            </div>
+        </div>
+
+        {% if sessions %}
+
+            <div class="courses-grid">
+
+                {% for session in sessions %}
+
+                    <article
+                        class="course-card assignment-card"
+                        data-session-id="{{ session.id }}"
+                        data-session-title="{{ session.title }}"
+                        data-session-start="{{ session.start_at.isoformat() }}"
+                        data-session-status="{{ session.status }}"
+                    >
+
+                        <div class="course-card-header">
+
+                            <span class="course-code">
+                                {{ session.course.course_code }}
+                            </span>
+
+                            {% if session.status == "Completed" %}
+                                <span class="topic-status">✓ Completed</span>
+                            {% elif session.status == "Missed" %}
+                                <span class="assignment-status overdue">Missed</span>
+                            {% elif session.started_at %}
+                                <span class="assignment-status pending">In progress</span>
+                            {% else %}
+                                <span class="assignment-status pending">Scheduled</span>
+                            {% endif %}
+
+                        </div>
+
+                        <h3>{{ session.title }}</h3>
+
+                        <p class="assignment-course">
+                            {{ session.course.course_title }}
+                        </p>
+
+                        {% if session.description %}
+                            <p class="assignment-description">{{ session.description }}</p>
+                        {% else %}
+                            <p class="empty-detail">No additional notes.</p>
+                        {% endif %}
+
+                        <div class="assignment-information">
+
+                            <p>
+                                <strong>Date:</strong>
+                                {{ session.start_at.strftime("%d %B %Y") }}
+                            </p>
+
+                            <p>
+                                <strong>Scheduled start:</strong>
+                                {{ session.start_at.strftime("%I:%M %p") }}
+                            </p>
+
+                            <p>
+                                <strong>Scheduled end:</strong>
+                                {{ session.end_at.strftime("%I:%M %p") }}
+                            </p>
+
+                            <p>
+                                <strong>Planned duration:</strong>
+                                {{ ((session.end_at - session.start_at).total_seconds() / 60)|int }} minutes
+                            </p>
+
+                        </div>
+
+                        {% if session.started_at and not session.is_completed %}
+
+                            <div class="session-timer-card">
+                                <p>TIME REMAINING</p>
+
+                                <h2
+                                    class="session-timer"
+                                    data-started-at="{{ session.started_at.isoformat() }}"
+                                    data-duration-seconds="{{ (session.end_at - session.start_at).total_seconds()|int }}"
+                                >
+                                    Loading timer...
+                                </h2>
+
+                                <p class="timer-message">Keep going. You've got this!</p>
+                            </div>
+
+                        {% endif %}
+
+                        {% if session.is_completed %}
+
+                            <div class="session-result">
+                                <p>
+                                    <strong>Actual study time:</strong>
+
+                                    {% if session.actual_duration_seconds is not none %}
+                                        {{ session.actual_duration_seconds // 60 }} minutes
+                                    {% else %}
+                                        Not recorded
+                                    {% endif %}
+                                </p>
+                            </div>
+
+                        {% endif %}
+
+                        <div class="course-actions">
+
+                            {% if not session.started_at and not session.is_completed and session.status != "Missed" %}
+
+                                <form
+                                    method="POST"
+                                    action="{{ url_for('study_planner.start_session', session_id=session.id) }}"
+                                >
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                    <button
+                                        type="submit"
+                                        class="primary-button start-session-button"
+                                        data-start-at="{{ session.start_at.isoformat() }}"
+                                        {% if now < session.start_at %}disabled{% endif %}
+                                    >
+                                        {% if now < session.start_at %}
+                                            Available at {{ session.start_at.strftime("%I:%M %p") }}
+                                        {% else %}
+                                            Start Session
+                                        {% endif %}
+                                    </button>
+                                </form>
+
+                                <a
+                                    href="{{ url_for('study_planner.edit_session', session_id=session.id) }}"
+                                    class="secondary-button"
+                                >
+                                    Edit
+                                </a>
+
+                            {% elif session.started_at and not session.is_completed %}
+
+                                <form
+                                    method="POST"
+                                    action="{{ url_for('study_planner.end_session', session_id=session.id) }}"
+                                    class="end-session-form"
+                                >
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                    <button type="submit" class="delete-button">
+                                        End Session
+                                    </button>
+                                </form>
+
+                            {% endif %}
+
+                            <form
+                                method="POST"
+                                action="{{ url_for('study_planner.delete_session', session_id=session.id) }}"
+                                onsubmit="return confirm('Are you sure you want to delete this study session?');"
+                            >
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                <button type="submit" class="delete-button">
+                                    Delete
+                                </button>
+                            </form>
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-state">
+                <h2>No study sessions yet</h2>
+
+                <p>
+                    You haven't scheduled any study sessions.
+                    Create your first session to start organising your study time.
+                </p>
+
+                <a href="{{ url_for('study_planner.add_session') }}" class="primary-button">
+                    Schedule Your First Session
+                </a>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const startButtons = document.querySelectorAll(".start-session-button");
+
+    function updateStartButtons() {
+
+        const now = new Date();
+
+        startButtons.forEach(function (button) {
+
+            const startTime = new Date(button.dataset.startAt);
+
+            if (now >= startTime) {
+                button.disabled = false;
+                button.textContent = "Start Session";
+            } else {
+                button.disabled = true;
+
+                button.textContent = "Available at " +
+                    startTime.toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit"
+                    });
+            }
+
+        });
+
+    }
+
+    updateStartButtons();
+
+    setInterval(updateStartButtons, 1000);
+
+});
+</script>
+
+<script src="{{ url_for('static', filename='js/study_planner.js') }}"></script>
+
+{% endblock %}

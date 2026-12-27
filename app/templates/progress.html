@@ -1,0 +1,403 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Progress | StudySpace{% endblock %}
+
+{% block page_name %}My Progress{% endblock %}
+
+{% block content %}
+
+<style>
+    .progress-welcome {
+        margin-bottom: 28px;
+    }
+
+    .progress-welcome h1 {
+        font-size: 26px;
+        margin-bottom: 9px;
+    }
+
+    .progress-welcome p {
+        color: var(--text-muted);
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    .progress-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 17px;
+        margin-bottom: 28px;
+    }
+
+    .progress-card {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 13px;
+        padding: 21px;
+    }
+
+    .progress-card-label {
+        color: var(--text-muted);
+        font-size: 12px;
+        margin-bottom: 17px;
+    }
+
+    .progress-card-number {
+        font-size: 27px;
+        font-weight: 700;
+        margin-bottom: 7px;
+    }
+
+    .progress-card-description {
+        color: var(--text-muted);
+        font-size: 10px;
+    }
+
+    .progress-content-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        margin-bottom: 20px;
+    }
+
+    .progress-panel {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 13px;
+        padding: 23px;
+        margin-bottom: 20px;
+    }
+
+    .progress-panel h2 {
+        font-size: 15px;
+        margin-bottom: 20px;
+    }
+
+    .progress-panel-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .progress-panel-heading span {
+        color: var(--purple);
+        font-size: 11px;
+    }
+
+    .progress-bar-row {
+        margin-bottom: 22px;
+    }
+
+    .progress-bar-info {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 9px;
+        font-size: 11px;
+    }
+
+    .progress-bar-info span:last-child {
+        color: var(--text-muted);
+    }
+
+    .progress-track {
+        width: 100%;
+        height: 9px;
+        background: #eeeaf7;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .progress-fill {
+        height: 100%;
+        background: var(--purple);
+        border-radius: 20px;
+    }
+
+    .progress-fill.green {
+        background: #56a77a;
+    }
+
+    .progress-fill.orange {
+        background: #e5a24e;
+    }
+
+    .progress-empty {
+        text-align: center;
+        padding: 25px 10px;
+        color: var(--text-muted);
+        font-size: 12px;
+        line-height: 1.7;
+    }
+
+    .course-progress-item {
+        padding: 16px 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .course-progress-item:last-child {
+        border-bottom: none;
+    }
+
+    .course-progress-title {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 10px;
+    }
+
+    .course-progress-title strong {
+        font-size: 12px;
+    }
+
+    .course-progress-title span {
+        font-size: 11px;
+        color: var(--purple);
+        font-weight: 600;
+    }
+
+    .course-progress-item p {
+        color: var(--text-muted);
+        font-size: 10px;
+        margin-bottom: 10px;
+    }
+
+    @media (max-width: 1000px) {
+        .progress-stats-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 750px) {
+        .progress-content-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 500px) {
+        .progress-stats-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+
+<!-- Welcome -->
+<section class="progress-welcome">
+
+    <p class="welcome-label">YOUR ACADEMIC PERFORMANCE</p>
+
+    <h1>My Progress 📊</h1>
+
+    <p>
+        Track your assignments, study sessions and academic progress
+        all in one place.
+    </p>
+
+</section>
+
+
+<!-- Summary cards -->
+<section class="progress-stats-grid">
+
+    <div class="progress-card">
+        <p class="progress-card-label">Total Assignments</p>
+
+        <div class="progress-card-number">
+            {{ total_assignments }}
+        </div>
+
+        <p class="progress-card-description">
+            All your recorded assignments
+        </p>
+    </div>
+
+    <div class="progress-card">
+        <p class="progress-card-label">Completed Assignments</p>
+
+        <div class="progress-card-number">
+            {{ completed_assignments }}
+        </div>
+
+        <p class="progress-card-description">
+            Assignments finished
+        </p>
+    </div>
+
+    <div class="progress-card">
+        <p class="progress-card-label">Completed Study Sessions</p>
+
+        <div class="progress-card-number">
+            {{ total_completed_sessions }}
+        </div>
+
+        <p class="progress-card-description">
+            Study sessions completed
+        </p>
+    </div>
+
+    <div class="progress-card">
+        <p class="progress-card-label">Total Study Time</p>
+
+        <div class="progress-card-number">
+            {{ total_study_minutes // 60 }}h
+            {{ total_study_minutes % 60 }}m
+        </div>
+
+        <p class="progress-card-description">
+            Recorded completed study time
+        </p>
+    </div>
+
+</section>
+
+
+<!-- Assignment and study progress -->
+<section class="progress-content-grid">
+
+    <div class="progress-panel">
+
+        <div class="progress-panel-heading">
+            <h2>Assignment Progress</h2>
+            <span>{{ assignment_completion_rate }}%</span>
+        </div>
+
+        <div class="progress-bar-row">
+
+            <div class="progress-bar-info">
+                <span>Completion rate</span>
+                <span>{{ completed_assignments }} of {{ total_assignments }}</span>
+            </div>
+
+            <div class="progress-track">
+                <div
+                    class="progress-fill"
+                    style="width: {{ assignment_completion_rate }}%;"
+                ></div>
+            </div>
+
+        </div>
+
+        <div class="progress-bar-row">
+
+            <div class="progress-bar-info">
+                <span>Completed</span>
+                <span>{{ completed_assignments }}</span>
+            </div>
+
+            <div class="progress-bar-info">
+                <span>Pending</span>
+                <span>{{ pending_assignments }}</span>
+            </div>
+
+            <div class="progress-bar-info">
+                <span>In Progress</span>
+                <span>{{ in_progress_assignments }}</span>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="progress-panel">
+
+        <div class="progress-panel-heading">
+            <h2>Weekly Study Progress</h2>
+            <span>{{ weekly_completion_rate }}%</span>
+        </div>
+
+        <div class="progress-bar-row">
+
+            <div class="progress-bar-info">
+                <span>Sessions completed</span>
+
+                <span>
+                    {{ weekly_completed_sessions }}
+                    of
+                    {{ weekly_total_sessions }}
+                </span>
+            </div>
+
+            <div class="progress-track">
+                <div
+                    class="progress-fill green"
+                    style="width: {{ weekly_completion_rate }}%;"
+                ></div>
+            </div>
+
+        </div>
+
+        <p class="progress-card-description">
+            {{ weekly_study_minutes // 60 }} hours
+            {{ weekly_study_minutes % 60 }} minutes studied this week.
+        </p>
+
+    </div>
+
+</section>
+
+
+<!-- Individual course progress -->
+<section class="progress-panel">
+
+    <div class="progress-panel-heading">
+        <h2>Progress by Course</h2>
+        <span>{{ course_progress|length }} Courses</span>
+    </div>
+
+    {% if course_progress %}
+
+        {% for item in course_progress %}
+
+            <div class="course-progress-item">
+
+                <div class="course-progress-title">
+
+                    <strong>
+                        {{ item.course.course_code }}
+                        ·
+                        {{ item.course.course_title }}
+                    </strong>
+
+                    <span>{{ item.rate }}%</span>
+
+                </div>
+
+                <p>
+                    {{ item.completed }} of {{ item.total }}
+                    assignments completed
+                </p>
+
+                <div class="progress-track">
+
+                    <div
+                        class="progress-fill"
+                        style="width: {{ item.rate }}%;"
+                    ></div>
+
+                </div>
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="progress-empty">
+
+            You haven't added any courses yet.
+
+            <br>
+
+            Add your courses to start tracking your academic progress.
+
+        </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

@@ -1,0 +1,495 @@
+
+{% extends "base.html" %}
+
+{% block title %}Dashboard | StudySpace{% endblock %}
+
+{% block page_name %}Dashboard{% endblock %}
+
+{% block content %}
+
+<style>
+    .dashboard-grid {
+        align-items: start;
+    }
+
+    .upcoming-assignment-list,
+    .today-session-list {
+        display: flex;
+        flex-direction: column;
+        gap: 13px;
+    }
+
+    .upcoming-assignment-item,
+    .today-session-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .upcoming-assignment-item:last-child,
+    .today-session-item:last-child {
+        border-bottom: none;
+    }
+
+    .upcoming-assignment-item strong,
+    .today-session-item strong {
+        font-size: 13px;
+    }
+
+    .upcoming-assignment-item p,
+    .today-session-item p {
+        color: var(--text-muted);
+        font-size: 11px;
+        margin-top: 6px;
+    }
+
+    .upcoming-assignment-item small,
+    .today-session-item small {
+        display: block;
+        color: var(--text-muted);
+        font-size: 10px;
+        margin-top: 6px;
+    }
+
+    .credit-badge,
+    .session-status {
+        padding: 6px 9px;
+        border-radius: 7px;
+        font-size: 10px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .priority-high {
+        background: #fff0f0;
+        color: #c34b4b;
+    }
+
+    .priority-medium {
+        background: #fff6e8;
+        color: #b77a26;
+    }
+
+    .priority-low {
+        background: #edf8f0;
+        color: #39814b;
+    }
+
+    .session-status {
+        background: var(--purple-light);
+        color: var(--purple);
+    }
+
+    .session-status.completed {
+        background: #edf8f0;
+        color: #39814b;
+    }
+
+    .secondary-button,
+    .primary-dashboard-link {
+        display: inline-block;
+        text-decoration: none;
+        padding: 10px 14px;
+        border-radius: 8px;
+        font-size: 11px;
+        font-weight: 600;
+        margin-top: 12px;
+    }
+
+    .secondary-button {
+        color: var(--purple);
+        background: var(--purple-light);
+    }
+
+    .primary-dashboard-link {
+        color: white;
+        background: var(--purple);
+    }
+
+    .progress-panel {
+        margin-top: 20px;
+    }
+
+    .progress-summary {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 12px;
+    }
+
+    .progress-summary strong {
+        font-size: 23px;
+    }
+
+    .progress-summary span {
+        color: var(--text-muted);
+        font-size: 11px;
+    }
+
+    .progress-track {
+        width: 100%;
+        height: 9px;
+        background: #eeeaf7;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .progress-fill {
+        height: 100%;
+        background: var(--purple);
+        border-radius: 20px;
+        transition: width 0.3s ease;
+    }
+
+    .progress-details {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 12px;
+        color: var(--text-muted);
+        font-size: 10px;
+    }
+
+    .dashboard-quick-link {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        margin-top: 18px;
+        padding: 15px;
+        background: var(--purple-light);
+        border-radius: 10px;
+    }
+
+    .dashboard-quick-link strong {
+        font-size: 12px;
+    }
+
+    .dashboard-quick-link p {
+        font-size: 10px;
+        color: var(--text-muted);
+        margin-top: 5px;
+    }
+
+    .dashboard-quick-link a {
+        color: var(--purple);
+        text-decoration: none;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    @media (max-width: 500px) {
+        .upcoming-assignment-item,
+        .today-session-item {
+            align-items: flex-start;
+        }
+
+        .dashboard-quick-link {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+    }
+</style>
+
+<!-- Welcome section -->
+<section class="welcome-section">
+
+    <div>
+        <p class="welcome-label">YOUR ACADEMIC WORKSPACE</p>
+
+        <h1>Welcome to StudySpace 👋</h1>
+
+        <p class="welcome-description">
+            Keep your courses, assignments and study plans organised
+            all in one place.
+        </p>
+    </div>
+
+    <div class="date-label">
+        Your Dashboard
+    </div>
+
+</section>
+
+
+<!-- Overview section -->
+<h2 class="section-heading">Your Overview</h2>
+
+<section class="stats-grid">
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <span class="stat-label">Total Courses</span>
+            <span class="stat-icon">▤</span>
+        </div>
+
+        <div class="stat-number">{{ total_courses }}</div>
+        <p class="stat-description">Courses you're currently taking</p>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <span class="stat-label">Pending Assignments</span>
+            <span class="stat-icon">✓</span>
+        </div>
+
+        <div class="stat-number">{{ pending_assignments }}</div>
+        <p class="stat-description">Assignments waiting for completion</p>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <span class="stat-label">Study Sessions</span>
+            <span class="stat-icon">◷</span>
+        </div>
+
+        <div class="stat-number">{{ study_sessions }}</div>
+        <p class="stat-description">Sessions completed so far</p>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <span class="stat-label">Completed Tasks</span>
+            <span class="stat-icon">★</span>
+        </div>
+
+        <div class="stat-number">{{ completed_tasks }}</div>
+        <p class="stat-description">Assignments you've completed</p>
+    </div>
+
+</section>
+
+
+<!-- Main dashboard panels -->
+<section class="dashboard-grid">
+
+    <!-- Upcoming assignments -->
+    <div class="panel">
+
+        <div class="panel-heading">
+            <h2>Upcoming Assignments</h2>
+
+            <a href="{{ url_for('assignments.assignment_list') }}">
+                View all
+            </a>
+        </div>
+
+        {% if upcoming_assignments %}
+
+            <div class="upcoming-assignment-list">
+
+                {% for assignment in upcoming_assignments %}
+
+                    <div class="upcoming-assignment-item">
+
+                        <div>
+                            <strong>{{ assignment.title }}</strong>
+
+                            <p>
+                                {{ assignment.course.course_code }}
+                                ·
+                                {{ assignment.course.course_title }}
+                            </p>
+
+                            <small>
+                                Due {{ assignment.due_date.strftime("%d %b %Y, %I:%M %p") }}
+                            </small>
+                        </div>
+
+                        <span class="credit-badge priority-{{ assignment.priority|lower }}">
+                            {{ assignment.priority }}
+                        </span>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-state">
+
+                <div class="empty-state-icon">▤</div>
+
+                <strong>No upcoming assignments</strong>
+
+                <p>
+                    Your active assignments with upcoming deadlines
+                    will appear here.
+                </p>
+
+                <a
+                    href="{{ url_for('assignments.add_assignment') }}"
+                    class="secondary-button"
+                >
+                    Add Assignment
+                </a>
+
+            </div>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- Today's study plan -->
+    <div class="panel">
+
+        <div class="panel-heading">
+            <h2>Today's Study Plan</h2>
+
+            <a href="/study-planner">View planner</a>
+        </div>
+
+        {% if today_sessions %}
+
+            <div class="today-session-list">
+
+                {% for session in today_sessions %}
+
+                    <div class="today-session-item">
+
+                        <div>
+                            <strong>{{ session.title }}</strong>
+
+                            <p>
+                                {{ session.course.course_code }}
+                                ·
+                                {{ session.course.course_title }}
+                            </p>
+
+                            <small>
+                                {{ session.start_at.strftime("%I:%M %p") }}
+                                -
+                                {{ session.end_at.strftime("%I:%M %p") }}
+                            </small>
+                        </div>
+
+                        {% if session.is_completed %}
+
+                            <span class="session-status completed">
+                                Completed
+                            </span>
+
+                        {% elif session.status == "Missed" %}
+
+                            <span class="session-status">
+                                Missed
+                            </span>
+
+                        {% else %}
+
+                            <span class="session-status">
+                                Scheduled
+                            </span>
+
+                        {% endif %}
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-state">
+
+                <div class="empty-state-icon">◷</div>
+
+                <strong>No study sessions today</strong>
+
+                <p>
+                    You haven't scheduled any study sessions for today.
+                    Create a plan to organise your study time.
+                </p>
+
+                <a href="/study-planner" class="secondary-button">
+                    Plan a Study Session
+                </a>
+
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+
+<!-- Weekly progress -->
+<section class="panel progress-panel">
+
+    <div class="panel-heading">
+        <h2>Your Weekly Study Progress</h2>
+        <span>This week</span>
+    </div>
+
+    <div class="progress-summary">
+
+        <div>
+            <strong>{{ weekly_completion_rate }}%</strong>
+            <p class="stat-description">Session completion rate</p>
+        </div>
+
+        <span>
+            {{ weekly_completed_sessions }}
+            of
+            {{ weekly_total_sessions }}
+            sessions completed
+        </span>
+
+    </div>
+
+    <div
+        class="progress-track"
+        role="progressbar"
+        aria-valuenow="{{ weekly_completion_rate }}"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-label="Weekly study session completion"
+    >
+        <div
+            class="progress-fill"
+            style="width: {{ weekly_completion_rate }}%;"
+        ></div>
+    </div>
+
+    <div class="progress-details">
+
+        <span>
+            {{ weekly_study_minutes // 60 }} hours
+            {{ weekly_study_minutes % 60 }} minutes studied
+        </span>
+
+        <span>
+            {{ weekly_completed_sessions }} completed
+        </span>
+
+    </div>
+
+    <div class="dashboard-quick-link">
+
+        <div>
+            <strong>Keep building your study habit</strong>
+
+            <p>
+                Plan your next session and stay consistent with your goals.
+            </p>
+        </div>
+
+        <a href="/study-planner">
+            Open Study Planner →
+        </a>
+
+    </div>
+
+</section>
+
+{% endblock %}

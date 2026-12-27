@@ -1,0 +1,187 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if assignment %}Edit Assignment{% else %}Add Assignment{% endif %} | StudySpace
+{% endblock %}
+
+{% block page_name %}
+    {% if assignment %}Edit Assignment{% else %}Add Assignment{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<section class="page-container">
+
+    <div class="page-heading">
+        <div>
+            <p class="welcome-label">ACADEMIC ORGANISATION</p>
+
+            <h1>
+                {% if assignment %}Edit Assignment{% else %}Add a New Assignment{% endif %}
+            </h1>
+
+            <p>Organise your coursework and keep track of your deadlines.</p>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="course-form-card">
+
+        <form method="POST">
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <h2>Assignment Information</h2>
+
+            <div class="form-group">
+                <label for="title">Assignment Title *</label>
+
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    placeholder="Example: Data Structures Coursework"
+                    value="{{ assignment.title if assignment else '' }}"
+                    maxlength="150"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="course_id">Select Course *</label>
+
+                <select id="course_id" name="course_id" required>
+
+                    <option value="">Choose a course</option>
+
+                    {% for course in courses %}
+
+                        <option
+                            value="{{ course.id }}"
+                            {% if assignment and assignment.course_id == course.id %}selected{% endif %}
+                        >
+                            {{ course.course_code }} - {{ course.course_title }}
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="description">Assignment Description</label>
+
+                <textarea
+                    id="description"
+                    name="description"
+                    rows="5"
+                    placeholder="Enter assignment instructions or additional notes..."
+                >{{ assignment.description if assignment else '' }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="due_date">Deadline *</label>
+
+                <input
+                    type="datetime-local"
+                    id="due_date"
+                    name="due_date"
+                    value="{{ assignment.due_date.strftime('%Y-%m-%dT%H:%M') if assignment else '' }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="priority">Priority *</label>
+
+                <select id="priority" name="priority" required>
+
+                    <option
+                        value="Low"
+                        {% if assignment and assignment.priority == "Low" %}selected{% endif %}
+                    >
+                        Low
+                    </option>
+
+                    <option
+                        value="Medium"
+                        {% if not assignment or assignment.priority == "Medium" %}selected{% endif %}
+                    >
+                        Medium
+                    </option>
+
+                    <option
+                        value="High"
+                        {% if assignment and assignment.priority == "High" %}selected{% endif %}
+                    >
+                        High
+                    </option>
+
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="status">Assignment Status *</label>
+
+                <select id="status" name="status" required>
+
+                    <option
+                        value="Pending"
+                        {% if not assignment or assignment.status == "Pending" %}selected{% endif %}
+                    >
+                        Pending
+                    </option>
+
+                    <option
+                        value="In Progress"
+                        {% if assignment and assignment.status == "In Progress" %}selected{% endif %}
+                    >
+                        In Progress
+                    </option>
+
+                    <option
+                        value="Completed"
+                        {% if assignment and assignment.status == "Completed" %}selected{% endif %}
+                    >
+                        Completed
+                    </option>
+
+                </select>
+            </div>
+
+            <div class="form-actions">
+
+                <a
+                    href="{{ url_for('assignments.assignment_list') }}"
+                    class="secondary-button"
+                >
+                    Cancel
+                </a>
+
+                <button type="submit" class="primary-button">
+                    {% if assignment %}Save Changes{% else %}Add Assignment{% endif %}
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</section>
+
+{% endblock %}
