@@ -170,7 +170,7 @@ def add_timetable_entry():
             "Please add a course before creating a timetable entry.",
             "error"
         )
-        return redirect(url_for("courses.courses_view"))
+        return redirect(url_for("courses.course_list"))
 
     if request.method == "POST":
 
