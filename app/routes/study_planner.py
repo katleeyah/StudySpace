@@ -1,5 +1,6 @@
 
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from flask import (
     Blueprint,
@@ -17,6 +18,16 @@ from app.models import StudySession, Course, Notification
 
 
 study_planner = Blueprint("study_planner", __name__)
+
+LAGOS_TIMEZONE = ZoneInfo("Africa/Lagos")
+
+
+def get_local_now():
+    """
+    Return the current Nigerian time as a timezone-naive datetime.
+    This keeps comparisons consistent with the existing database values.
+    """
+    return datetime.now(LAGOS_TIMEZONE).replace(tzinfo=None)
 
 
 def get_user_courses():
@@ -61,13 +72,12 @@ def create_session_notification(session, notification_type, title, message):
 
     db.session.add(notification)
 
-    # Send a temporary pop-up alert.
     flash(f"{title}: {message}", "notification")
 
 
 def update_missed_sessions():
 
-    now = datetime.now()
+    now = get_local_now()
 
     missed_sessions = StudySession.query.join(Course).filter(
         Course.user_id == current_user.id,
@@ -96,7 +106,7 @@ def update_missed_sessions():
 
 def check_study_session_reminders():
 
-    now = datetime.now()
+    now = get_local_now()
     reminder_limit = now + timedelta(hours=24)
 
     upcoming_sessions = StudySession.query.join(Course).filter(
@@ -158,7 +168,7 @@ def session_list():
     return render_template(
         "study_planner.html",
         sessions=sessions,
-        now=datetime.now()
+        now=get_local_now()
     )
 
 
@@ -360,7 +370,7 @@ def edit_session(session_id):
 def start_session(session_id):
 
     session = get_user_session(session_id)
-    now = datetime.now()
+    now = get_local_now()
 
     if session.is_completed:
         flash("This study session has already ended.", "error")
@@ -372,7 +382,9 @@ def start_session(session_id):
         flash("This study session has already been missed.", "error")
 
     elif now < session.start_at:
-        formatted_time = session.start_at.strftime("%d %B %Y at %I:%M %p")
+        formatted_time = session.start_at.strftime(
+            "%d %B %Y at %I:%M %p"
+        )
 
         flash(
             f"You cannot start this session yet. "
@@ -426,7 +438,7 @@ def end_session(session_id):
         flash("This study session has already ended.", "error")
         return redirect(url_for("study_planner.session_list"))
 
-    ended_at = datetime.now()
+    ended_at = get_local_now()
 
     actual_seconds = max(
         0,
